@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DJ JUL - Site Officiel & Billetterie</title>
+
+    <!-- FAVICON (à remplacer par votre fichier .ico) -->
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            black: '#08080a',
+                            dark: '#121216',
+                            purple: '#9333ea',
+                            'purple-light': '#a855f7',
+                            red: '#ef4444',
+                            'red-dark': '#dc2626',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #08080a; color: #f3f4f6; overflow-x: hidden; }
+        h1, h2, h3, .font-display { font-family: 'Outfit', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #08080a; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9333ea; }
+
+        @keyframes floatUpAnimation {
+            0% {
+                transform: translateY(0) scale(0.6) rotate(0deg);
+                opacity: 1;
+            }
+            50% {
+                transform: translateY(-50vh) scale(1.3) rotate(-12deg);
+            }
+            100% {
+                transform: translateY(-105vh) scale(1) rotate(12deg);
+                opacity: 0;
+            }
+        }
+        .public-floating-emoji {
+            position: fixed;
+            bottom: -50px;
+            pointer-events: none;
+            animation: floatUpAnimation 3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            font-size: 3rem;
+            filter: drop-shadow(0 0 12px rgba(147, 51, 234, 0.6));
+            user-select: none;
+            z-index: 9999;
+        }
+
+        /* Lecteur Twitch embed */
+        .twitch-embed-container {
+            position: relative;
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 1rem;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 1rem;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.8);
+        }
+        .twitch-embed-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+        .twitch-section {
+            padding: 2rem 0;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            margin: 0 0 1rem 0;
+        }
+    </style>
+</head>
+<body class="bg-brand-black text-gray-200 antialiased selection:bg-brand-purple selection:text-white">
+
+    <!-- FLOATING LIVE REACTION WIDGET -->
+    <div id="liveReactionContainer" class="fixed bottom-6 right-6 z-40 hidden flex flex-col items-end gap-3">
+        <div id="reactionMenu" class="hidden bg-brand-dark/95 backdrop-blur-xl border border-white/10 p-3 rounded-2xl shadow-2xl flex items-center gap-2 animate-bounce-in">
+            <button onclick="sendReaction('🔥')" class="reaction-btn w-11 h-11 bg-white/5 hover:bg-brand-purple/20 border border-white/10 hover:border-brand-purple text-xl rounded-xl transition-all hover:scale-125 flex items-center justify-center">🔥</button>
+            <button onclick="sendReaction('❤️')" class="reaction-btn w-11 h-11 bg-white/5 hover:bg-brand-purple/20 border border-white/10 hover:border-brand-purple text-xl rounded-xl transition-all hover:scale-125 flex items-center justify-center">❤️</button>
+            <button onclick="sendReaction('🍅')" class="reaction-btn w-11 h-11 bg-white/5 hover:bg-brand-purple/20 border border-white/10 hover:border-brand-purple text-xl rounded-xl transition-all hover:scale-125 flex items-center justify-center">🍅</button>
+            <button onclick="sendReaction('👍')" class="reaction-btn w-11 h-11 bg-white/5 hover:bg-brand-purple/20 border border-white/10 hover:border-brand-purple text-xl rounded-xl transition-all hover:scale-125 flex items-center justify-center">👍</button>
+        </div>
+
+        <button onclick="toggleReactionMenu()" class="px-5 py-3.5 bg-gradient-to-r from-brand-purple to-brand-red text-white text-xs font-black uppercase tracking-wider rounded-full shadow-2xl shadow-brand-purple/40 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 border border-white/20">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <i class="fas fa-bolt text-amber-300"></i> Réagir en direct
+        </button>
+    </div>
+
+    <!-- LOCAL FLOATING EMOJI LAYER -->
+    <div id="publicEmojiLayer" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+    <!-- NAV -->
+    <nav class="fixed top-0 left-0 w-full z-40 bg-brand-black/80 backdrop-blur-md border-b border-white/5 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-2 group">
+                <span class="text-2xl font-black tracking-tighter text-white group-hover:text-brand-purple transition-colors">
+                    DJ JUL
+                </span>
+            </a>
+
+            <div class="hidden md:flex items-center gap-8 text-xs font-semibold uppercase tracking-widest text-gray-400">
+                <a href="#accueil" class="hover:text-white transition-colors">Accueil</a>
+                <a href="#stream" class="hover:text-white transition-colors">Stream</a>
+                <a href="#evenements" class="hover:text-white transition-colors">Événements</a>
+                <a href="#infos" class="hover:text-white transition-colors">Infos</a>
+                <a href="#contact" class="hover:text-white transition-colors">Contact</a>
+            </div>
+
+            <div>
+                <button onclick="openBookingModal()" class="relative inline-flex items-center justify-center px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white overflow-hidden rounded-full group bg-gradient-to-r from-brand-purple to-brand-red p-[1px] focus:outline-none">
+                    <span class="absolute inset-0 bg-brand-black rounded-full group-hover:bg-opacity-0 transition-all duration-300"></span>
+                    <span class="relative z-10 flex items-center gap-2">
+                        <i class="fas fa-ticket-alt text-brand-red group-hover:text-white transition-colors"></i>
+                        Réserver ma place
+                    </span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- SECTION ACCUEIL (hero) -->
+    <section id="accueil" class="relative w-full h-screen flex items-center justify-center overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <img src="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?q=80&w=1920&auto=format&fit=crop" 
+                 alt="DJ Jul Live Performance" 
+                 class="w-full h-full object-cover object-center filter brightness-50 contrast-110 scale-105 transition-transform duration-10000 hover:scale-100">
+            <div class="absolute inset-0 bg-gradient-to-t from-brand-black via-brand-black/40 to-brand-black/70"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-brand-black/60 via-transparent to-brand-black/60"></div>
+        </div>
+
+        <div class="relative z-10 text-center px-4 max-w-4xl mx-auto space-y-8">
+            <h1 class="text-6xl sm:text-8xl md:text-9xl font-black tracking-tight text-white uppercase drop-shadow-2xl">
+                DJ JUL
+            </h1>
+
+            <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button onclick="openBookingModal()" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-brand-purple to-brand-red hover:from-brand-purple-light hover:to-brand-red-dark text-white text-xs font-extrabold uppercase tracking-widest rounded-full transition-all duration-300 transform hover:-translate-y-1 shadow-lg shadow-brand-purple/20 flex items-center justify-center gap-3">
+                    <i class="fas fa-ticket-alt"></i> Réserver ma place
+                </button>
+                <a href="#evenements" class="w-full sm:w-auto px-8 py-4 border border-white/10 hover:border-white/30 text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-widest rounded-full transition-all duration-300">
+                    Découvrir les dates
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION STREAM TWITCH (masquée par défaut, affichée dynamiquement) -->
+    <section id="stream" class="twitch-section hidden">
+        <div class="max-w-7xl mx-auto px-4">
+            <div id="twitchContainer" class="twitch-embed-container hidden">
+                <iframe id="twitchIframe" src="" allowfullscreen></iframe>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION ÉVÉNEMENTS -->
+    <section id="evenements" class="py-28 px-6 max-w-7xl mx-auto border-t border-white/5">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-4">
+            <div>
+                <span class="text-xs font-mono text-brand-red tracking-widest uppercase">Agenda</span>
+                <h2 class="text-3xl sm:text-5xl font-black text-white uppercase mt-1">Prochains Live</h2>
+            </div>
+        </div>
+
+        <div id="publicEventsList" class="grid md:grid-cols-3 gap-6">
+            <div class="text-sm text-gray-500 py-6"><i class="fas fa-spinner fa-spin mr-2"></i> Chargement des événements...</div>
+        </div>
+    </section>
+
+    <!-- SECTION INFOS -->
+    <section id="infos" class="py-28 px-6 max-w-7xl mx-auto border-t border-white/5">
+        <div class="grid md:grid-cols-12 gap-12 items-center">
+            <div class="md:col-span-5 space-y-6">
+                <span class="text-xs font-mono text-brand-purple tracking-widest uppercase">À propos</span>
+                <h2 class="text-4xl sm:text-5xl font-black text-white uppercase leading-none">
+                    L'Univers <br/><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-purple to-brand-red">DJ Jul</span>
+                </h2>
+                <p class="text-gray-400 text-sm leading-relaxed">
+                    Après un début de carrière très jeune dès ses 6 ans, il a plongé dans l'univers de la musique et du show en faisant des spectacles pour sa famille. il est aujourd'hui prêt à vous présenter son univers pop et électro pour gagner de l'aura
+                </p>
+            </div>
+            <div class="md:col-span-7 grid sm:grid-cols-2 gap-4">
+                <div class="bg-brand-dark border border-white/5 p-6 rounded-2xl space-y-3">
+                    <div class="w-10 h-10 rounded-xl bg-brand-purple/10 flex items-center justify-center text-brand-purple text-lg">
+                        <i class="fas fa-sliders"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Son & Production</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Un son frais et nouveau </p>
+                </div>
+                <div class="bg-brand-dark border border-white/5 p-6 rounded-2xl space-y-3">
+                    <div class="w-10 h-10 rounded-xl bg-brand-red/10 flex items-center justify-center text-brand-red text-lg">
+                        <i class="fas fa-compact-disc"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Live Sets Unique</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Chaque événement propose un tracklist exclusif et des remix inédits.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION CONTACT -->
+    <section id="contact" class="py-28 px-6 max-w-7xl mx-auto border-t border-white/5">
+        <div class="max-w-3xl mx-auto text-center space-y-4 mb-12">
+            <span class="text-xs font-mono text-brand-red tracking-widest uppercase">Contact</span>
+            <h2 class="text-3xl sm:text-5xl font-black text-white uppercase">Booking & Presse</h2>
+            <p class="text-gray-400 text-xs sm:text-sm">Pour toute demande de programmation, management ou partenariats.</p>
+        </div>
+
+        <form id="contactForm" onsubmit="handleContactSubmit(event)" class="max-w-2xl mx-auto space-y-6">
+            <div class="grid sm:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-[10px] font-mono uppercase text-gray-400 mb-2">Votre Nom</label>
+                    <input type="text" id="contactName" required placeholder="John Doe" class="w-full bg-brand-dark border-b border-white/25 focus:border-brand-purple px-4 py-3 text-sm text-white focus:outline-none transition-colors rounded-t-lg">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono uppercase text-gray-400 mb-2">Votre Email</label>
+                    <input type="email" id="contactEmail" required placeholder="john@example.com" class="w-full bg-brand-dark border-b border-white/25 focus:border-brand-purple px-4 py-3 text-sm text-white focus:outline-none transition-colors rounded-t-lg">
+                </div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-mono uppercase text-gray-400 mb-2">Sujet</label>
+                <input type="text" id="contactSubject" required placeholder="Booking Festival / Event" class="w-full bg-brand-dark border-b border-white/25 focus:border-brand-purple px-4 py-3 text-sm text-white focus:outline-none transition-colors rounded-t-lg">
+            </div>
+            <div>
+                <label class="block text-[10px] font-mono uppercase text-gray-400 mb-2">Message</label>
+                <textarea id="contactMessage" rows="4" required placeholder="Votre message..." class="w-full bg-brand-dark border-b border-white/25 focus:border-brand-purple px-4 py-3 text-sm text-white focus:outline-none transition-colors rounded-t-lg resize-none"></textarea>
+            </div>
+            <div id="contactSuccessMsg" class="hidden p-4 bg-green-500/10 border border-green-500/30 rounded-xl text-green-400 text-xs text-center">
+                ✅ Message envoyé avec succès. Réponse sous 24h.
+            </div>
+            <div id="contactErrorMsg" class="hidden p-4 bg-brand-red/10 border border-brand-red/30 rounded-xl text-brand-red text-xs text-center">
+                ❌ Erreur lors de l'envoi. Veuillez réessayer.
+            </div>
+            <button type="submit" class="w-full py-4 bg-white text-brand-black hover:bg-brand-purple hover:text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all duration-300">
+                Envoyer le message
+            </button>
+        </form>
+    </section>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-xl transition-all">
+        <div class="bg-brand-dark border border-white/10 w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-brand-black/40">
+                <div class="flex items-center gap-3">
+                    <span class="w-2.5 h-2.5 rounded-full bg-brand-red animate-pulse"></span>
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-white">Réservation Billet — DJ JUL</h3>
+                </div>
+                <button onclick="closeBookingModal()" class="text-gray-400 hover:text-white p-2 text-lg transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1">
+                <!-- STEP 1: EVENTS LIST -->
+                <div id="stepEvents" class="space-y-4">
+                    <div id="eventsContainer" class="grid gap-4">
+                        <div class="text-xs text-gray-500">Chargement des événements...</div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: SEAT & ZONE SELECTION -->
+                <div id="stepSeats" class="hidden space-y-6">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-4">
+                        <button onclick="goToEventsStep()" class="text-xs text-brand-purple hover:text-white font-medium uppercase tracking-wider flex items-center gap-2 transition-colors">
+                            <i class="fas fa-arrow-left"></i> Retour aux événements
+                        </button>
+                        <span id="selectedEventBadge" class="text-xs bg-brand-purple/20 text-brand-purple border border-brand-purple/40 px-3 py-1 rounded-full font-mono">--</span>
+                    </div>
+
+                    <div class="grid md:grid-cols-12 gap-6">
+                        <div class="md:col-span-7 bg-brand-black/60 border border-white/10 rounded-xl p-4 flex flex-col justify-center">
+                            <div class="w-full space-y-3">
+                                <button onclick="selectZone('vip')" id="zone-vip" class="w-full p-4 border border-white/10 rounded-xl text-left transition-all hover:border-brand-purple flex justify-between items-center group cursor-pointer bg-white/5">
+                                    <div class="font-bold text-sm text-white group-hover:text-brand-purple transition-colors flex items-center gap-2">
+                                        <i class="fas fa-crown text-yellow-500 text-xs"></i> Carré VIP
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-lg font-black text-brand-purple" id="price-vip">0,10 €</div>
+                                        <div class="text-[10px] text-green-400 font-mono" id="seats-vip">0 places</div>
+                                    </div>
+                                </button>
+
+                                <button onclick="selectZone('fosse')" id="zone-fosse" class="w-full p-4 border border-white/10 rounded-xl text-left transition-all hover:border-brand-purple flex justify-between items-center group cursor-pointer bg-white/5">
+                                    <div class="font-bold text-sm text-white group-hover:text-brand-purple transition-colors flex items-center gap-2">
+                                        <i class="fas fa-users text-brand-red text-xs"></i> Fosse
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-lg font-black text-green-400" id="price-fosse">GRATUIT</div>
+                                        <div class="text-[10px] text-green-400 font-mono" id="seats-fosse">0 places</div>
+                                    </div>
+                                </button>
+
+                                <button onclick="selectZone('tribune')" id="zone-tribune" class="w-full p-4 border border-white/10 rounded-xl text-left transition-all hover:border-brand-purple flex justify-between items-center group cursor-pointer bg-white/5">
+                                    <div class="font-bold text-sm text-white group-hover:text-brand-purple transition-colors flex items-center gap-2">
+                                        <i class="fas fa-chair text-brand-purple text-xs"></i> Tribune
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-lg font-black text-green-400" id="price-tribune">GRATUIT</div>
+                                        <div class="text-[10px] text-green-400 font-mono" id="seats-tribune">0 places</div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-5 space-y-5 flex flex-col justify-between">
+                            <div class="space-y-4">
+                                <span class="text-xs font-mono text-gray-400 uppercase">Quantité de billets</span>
+                                <div class="flex items-center justify-between bg-brand-black p-3 rounded-xl border border-white/10">
+                                    <button onclick="updateQuantity(-1)" class="w-8 h-8 rounded-lg bg-white/10 text-white font-bold hover:bg-brand-purple transition-colors flex items-center justify-center">-</button>
+                                    <span id="ticketQuantity" class="text-lg font-bold font-mono text-white">1</span>
+                                    <button onclick="updateQuantity(1)" class="w-8 h-8 rounded-lg bg-white/10 text-white font-bold hover:bg-brand-purple transition-colors flex items-center justify-center">+</button>
+                                </div>
+
+                                <div class="p-4 bg-white/5 rounded-xl space-y-2 border border-white/5">
+                                    <div class="flex justify-between text-xs text-gray-400">
+                                        <span>Prix unitaire</span>
+                                        <span id="summaryUnitPrice" class="text-white font-mono">0,10 €</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs text-gray-400 pt-2 border-t border-white/10">
+                                        <span class="font-bold text-white">TOTAL</span>
+                                        <span id="summaryTotalPrice" class="text-base font-black text-brand-purple font-mono">0,10 €</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button onclick="goToInfoStep()" class="w-full py-3.5 bg-gradient-to-r from-brand-purple to-brand-red text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:opacity-90 transition-opacity">
+                                Continuer <i class="fas fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: USER & BENEFICIARY INFO -->
+                <div id="stepInfo" class="hidden space-y-6">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-4">
+                        <button onclick="goToSeatsStep()" class="text-xs text-brand-purple hover:text-white font-medium uppercase tracking-wider flex items-center gap-2 transition-colors">
+                            <i class="fas fa-arrow-left"></i> Modifier le placement
+                        </button>
+                        <span class="text-xs text-gray-400 font-mono">Étape 2 / 2</span>
+                    </div>
+
+                    <form id="bookingForm" onsubmit="confirmBooking(event)" class="space-y-6">
+                        <div class="space-y-2">
+                            <label class="block text-xs font-mono uppercase text-gray-300">
+                                Email de réception des billets <span class="text-brand-red">*</span>
+                            </label>
+                            <input type="email" id="buyerEmail" required placeholder="exemple@domaine.com" class="w-full bg-brand-black border border-white/10 focus:border-brand-purple px-4 py-3 rounded-xl text-sm text-white focus:outline-none transition-colors">
+                        </div>
+
+                        <div class="space-y-3">
+                            <label class="block text-xs font-mono uppercase text-gray-300">
+                                Noms des participants <span class="text-brand-red">*</span>
+                            </label>
+                            <div id="beneficiariesContainer" class="space-y-3 max-h-48 overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <div id="bookingFormError" class="hidden p-3 bg-brand-red/10 border border-brand-red/30 rounded-xl text-brand-red text-xs">
+                            Veuillez remplir tous les champs obligatoires.
+                        </div>
+
+                        <button type="submit" id="submitBookingBtn" class="w-full py-4 bg-gradient-to-r from-brand-purple to-brand-red text-white text-xs font-black uppercase tracking-widest rounded-xl hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+                            <i class="fas fa-check-circle"></i> Envoyer ma demande de réservation
+                        </button>
+                    </form>
+                </div>
+
+                <!-- STEP 4: CONFIRMATION -->
+                <div id="stepConfirmation" class="hidden space-y-6 text-center py-4">
+                    <div class="w-16 h-16 bg-brand-purple/10 border border-brand-purple/30 rounded-full flex items-center justify-center mx-auto text-brand-purple text-2xl">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-2xl font-black text-white uppercase">Demande Transmise !</h4>
+                        <p class="text-xs text-gray-400 mt-1">Votre réservation est en attente de validation par l'administrateur. Vos billets vous seront envoyés dès validation.</p>
+                    </div>
+                    <button onclick="closeBookingModal()" class="px-8 py-3 bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-widest rounded-full transition-colors">
+                        Fermer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="py-12 px-6 border-t border-white/5 bg-brand-black text-center text-xs text-gray-600">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div class="text-left">
+                <span class="text-lg font-black text-white tracking-tighter">DJ JUL</span>
+                <p class="text-[10px] text-gray-500 mt-1">© 2026 DJ JUL. Tous droits réservés.</p>
+            </div>
+            <div class="flex items-center gap-6 text-base text-gray-400">
+                <a href="#" class="hover:text-brand-purple transition-colors"><i class="fab fa-instagram"></i></a>
+                <a href="#" class="hover:text-brand-purple transition-colors"><i class="fab fa-spotify"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, doc, serverTimestamp, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getDatabase, ref, push } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-dj-app';
+        const firebaseConfig = {
+            apiKey: "AIzaSyDsFJ1BBwnXSzSqoO2tyxVq5OwO-YmqmqU",
+            authDomain: "djjul-71d38.firebaseapp.com",
+            projectId: "djjul-71d38",
+            storageBucket: "djjul-71d38.firebasestorage.app",
+            messagingSenderId: "528869830504",
+            appId: "1:528869830504:web:e5bc8e25655901629830dd",
+            databaseURL: "https://djjul-71d38-default-rtdb.firebaseio.com"
+        };
+        
+        let app, db, auth, rtdb;
+        let eventsData = [];
+        let currentEvent = null;
+        let selectedZone = 'vip';
+        let ticketQuantity = 1;
+        let lastReactionTime = 0;
+        const REACTION_COOLDOWN_MS = 800;
+
+        async function initPublicFirebase() {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                rtdb = getDatabase(app);
+
+                await signInAnonymously(auth);
+
+                // Listen to Reaction Wall State
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'reactionState');
+                onSnapshot(configDocRef, (snap) => {
+                    const reactionContainer = document.getElementById('liveReactionContainer');
+                    if (snap.exists() && snap.data().active) {
+                        reactionContainer.classList.remove('hidden');
+                    } else {
+                        reactionContainer.classList.add('hidden');
+                        document.getElementById('reactionMenu').classList.add('hidden');
+                    }
+                });
+
+                // Events
+                const eventsRef = collection(db, 'artifacts', appId, 'public', 'data', 'events');
+                onSnapshot(eventsRef, (snapshot) => {
+                    eventsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderPublicEvents();
+
+                    if (currentEvent) {
+                        const updatedEv = eventsData.find(e => e.id === currentEvent.id);
+                        if (updatedEv) {
+                            currentEvent = updatedEv;
+                            if (!document.getElementById('bookingModal').classList.contains('hidden')) {
+                                updateZoneUI();
+                            }
+                        }
+                    }
+                }, (error) => {
+                    console.error("Error loading events:", error);
+                });
+
+                // ---- LISTENER TWITCH (avec masquage de la section) ----
+                const twitchDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'twitch');
+                onSnapshot(twitchDocRef, (snap) => {
+                    const section = document.getElementById('stream');
+                    const container = document.getElementById('twitchContainer');
+                    const iframe = document.getElementById('twitchIframe');
+
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (data.active && data.url) {
+                            // Construire l'URL embed
+                            let embedUrl = data.url;
+                            if (embedUrl.includes('twitch.tv/')) {
+                                const channelMatch = embedUrl.match(/twitch\.tv\/([a-zA-Z0-9_]+)/);
+                                if (channelMatch) {
+                                    const channel = channelMatch[1];
+                                    embedUrl = `https://player.twitch.tv/?channel=${channel}&parent=${window.location.hostname}&autoplay=true`;
+                                }
+                            }
+                            iframe.src = embedUrl;
+                            container.classList.remove('hidden');
+                            section.classList.remove('hidden'); // Affiche la section
+                        } else {
+                            iframe.src = '';
+                            container.classList.add('hidden');
+                            section.classList.add('hidden'); // Masque toute la section
+                        }
+                    } else {
+                        iframe.src = '';
+                        container.classList.add('hidden');
+                        section.classList.add('hidden');
+                    }
+                });
+
+            } catch (err) {
+                console.error("Firebase public init error:", err);
+            }
+        }
+
+        window.toggleReactionMenu = () => {
+            const menu = document.getElementById('reactionMenu');
+            menu.classList.toggle('hidden');
+        };
+
+        window.sendReaction = (emoji) => {
+            const now = Date.now();
+            if (now - lastReactionTime < REACTION_COOLDOWN_MS) {
+                return;
+            }
+            lastReactionTime = now;
+
+            const randomX = Math.floor(Math.random() * 75) + 10;
+            spawnLocalReactionEmoji(emoji, randomX);
+
+            if (rtdb) {
+                const reactionsRef = ref(rtdb, `${appId}/reactions`);
+                push(reactionsRef, {
+                    t: emoji,
+                    x: randomX
+                }).catch(err => console.error("Error pushing reaction:", err));
+            }
+        };
+
+        function spawnLocalReactionEmoji(emoji, xPercent) {
+            const layer = document.getElementById('publicEmojiLayer');
+            if (!layer) return;
+
+            const el = document.createElement('div');
+            el.className = 'public-floating-emoji';
+            el.innerText = emoji;
+            el.style.left = `${xPercent}%`;
+            layer.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        function renderPublicEvents() {
+            const container = document.getElementById('publicEventsList');
+            container.innerHTML = '';
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const upcomingEvents = eventsData.filter(evt => evt.date >= todayStr);
+
+            if (upcomingEvents.length === 0) {
+                container.innerHTML = '<div class="text-xs text-gray-500">Aucun événement disponible pour le moment. Revenez vite !</div>';
+                return;
+            }
+
+            const sorted = [...upcomingEvents].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            sorted.forEach(evt => {
+                const vipAvail = evt.seats?.vip?.available || 0;
+                const fosseAvail = evt.seats?.fosse?.available || 0;
+                const tribuneAvail = evt.seats?.tribune?.available || 0;
+                const totalAvail = vipAvail + fosseAvail + tribuneAvail;
+                const isSoldOut = totalAvail <= 0;
+
+                const card = document.createElement('div');
+                card.className = 'bg-brand-dark border border-white/5 rounded-2xl p-6 flex flex-col justify-between hover:border-brand-purple/40 transition-all duration-300 group';
+                card.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-start">
+                            <span class="text-xs font-mono px-3 py-1 bg-white/5 text-gray-300 rounded-full">${evt.date}</span>
+                            <span class="text-[10px] uppercase tracking-wider font-bold ${isSoldOut ? 'text-brand-red bg-brand-red/10' : 'text-green-400 bg-green-500/10'} px-2 py-0.5 rounded">
+                                ${isSoldOut ? 'Complet' : 'Ouvert'}
+                            </span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-white group-hover:text-brand-purple transition-colors">${evt.name}</h3>
+                        <p class="text-xs text-gray-400 flex items-center gap-2">
+                            <i class="fas fa-location-dot text-brand-red"></i> ${evt.location}
+                        </p>
+                        <p class="text-xs text-gray-500">${evt.description || ''}</p>
+                    </div>
+                    <div class="mt-8 pt-6 border-t border-white/5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] text-gray-500 uppercase block">Places restantes</span>
+                            <span class="text-sm font-bold ${isSoldOut ? 'text-brand-red' : 'text-white'}">${totalAvail} places</span>
+                        </div>
+                        <button ${isSoldOut ? 'disabled' : ''} onclick="openBookingModalWithEvent('${evt.id}')" class="px-4 py-2 ${isSoldOut ? 'bg-white/5 text-gray-600 cursor-not-allowed' : 'bg-brand-purple hover:bg-purple-600 text-white'} text-xs font-semibold rounded-lg transition-colors">
+                            ${isSoldOut ? 'Complet' : 'Réserver'}
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        window.openBookingModal = () => {
+            renderModalEventsList();
+            showStep('stepEvents');
+            document.getElementById('bookingModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.openBookingModalWithEvent = (eventId) => {
+            openBookingModal();
+            selectEvent(eventId);
+        };
+
+        window.closeBookingModal = () => {
+            document.getElementById('bookingModal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        };
+
+        function showStep(stepId) {
+            ['stepEvents', 'stepSeats', 'stepInfo', 'stepConfirmation'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(stepId).classList.remove('hidden');
+        }
+
+        function renderModalEventsList() {
+            const container = document.getElementById('eventsContainer');
+            container.innerHTML = '';
+
+            if (eventsData.length === 0) {
+                container.innerHTML = '<div class="text-xs text-gray-500">Aucun événement disponible.</div>';
+                return;
+            }
+
+            eventsData.forEach(evt => {
+                const card = document.createElement('div');
+                card.className = 'bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:border-brand-purple/50 transition-all cursor-pointer group';
+                card.onclick = () => selectEvent(evt.id);
+                card.innerHTML = `
+                    <div class="space-y-1">
+                        <span class="text-[10px] font-mono text-brand-purple">${evt.date}</span>
+                        <h4 class="text-base font-bold text-white group-hover:text-brand-purple transition-colors">${evt.name}</h4>
+                        <p class="text-xs text-gray-400"><i class="fas fa-location-dot text-brand-red text-[10px] mr-1"></i>${evt.location}</p>
+                    </div>
+                    <button class="px-4 py-2 bg-brand-purple/20 text-brand-purple border border-brand-purple/40 text-xs font-semibold rounded-lg group-hover:bg-brand-purple group-hover:text-white transition-all w-full sm:w-auto text-center">
+                        Sélectionner
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function selectEvent(eventId) {
+            currentEvent = eventsData.find(e => e.id === eventId);
+            if (!currentEvent) return;
+
+            document.getElementById('selectedEventBadge').innerText = `${currentEvent.name} — ${currentEvent.date}`;
+            
+            const zones = ['vip', 'fosse', 'tribune'];
+            const firstAvailZone = zones.find(z => (currentEvent.seats?.[z]?.available || 0) > 0) || 'vip';
+            
+            updateZoneUI();
+            selectZone(firstAvailZone);
+            showStep('stepSeats');
+        }
+
+        function updateZoneUI() {
+            if (!currentEvent) return;
+
+            ['vip', 'fosse', 'tribune'].forEach(z => {
+                const count = currentEvent.seats?.[z]?.available || 0;
+                const price = currentEvent.prices?.[z] ?? (z === 'vip' ? 0.10 : 0);
+                
+                document.getElementById(`seats-${z}`).innerText = `${count} place(s)`;
+                document.getElementById(`price-${z}`).innerText = price === 0 ? 'GRATUIT' : `${price.toFixed(2).replace('.', ',')} €`;
+
+                const btn = document.getElementById(`zone-${z}`);
+                if (count <= 0) {
+                    btn.classList.add('opacity-40', 'cursor-not-allowed');
+                } else {
+                    btn.classList.remove('opacity-40', 'cursor-not-allowed');
+                }
+            });
+
+            updateTotals();
+        }
+
+        window.goToEventsStep = () => showStep('stepEvents');
+
+        window.selectZone = (zoneKey) => {
+            const avail = currentEvent?.seats?.[zoneKey]?.available || 0;
+            if (avail <= 0 && currentEvent) return;
+
+            selectedZone = zoneKey;
+            ['vip', 'fosse', 'tribune'].forEach(z => {
+                const btn = document.getElementById(`zone-${z}`);
+                if (z === zoneKey) {
+                    btn.classList.add('border-brand-purple', 'bg-brand-purple/10');
+                    btn.classList.remove('border-white/10', 'bg-white/5');
+                } else {
+                    btn.classList.remove('border-brand-purple', 'bg-brand-purple/10');
+                    btn.classList.add('border-white/10', 'bg-white/5');
+                }
+            });
+
+            ticketQuantity = 1;
+            document.getElementById('ticketQuantity').innerText = ticketQuantity;
+            updateTotals();
+        };
+
+        window.updateQuantity = (change) => {
+            const maxSeats = currentEvent ? (currentEvent.seats[selectedZone]?.available || 0) : 6;
+            const newQty = ticketQuantity + change;
+            if (newQty >= 1 && newQty <= Math.min(6, maxSeats)) {
+                ticketQuantity = newQty;
+                document.getElementById('ticketQuantity').innerText = ticketQuantity;
+                updateTotals();
+            }
+        };
+
+        function updateTotals() {
+            const unitPrice = currentEvent?.prices?.[selectedZone] ?? (selectedZone === 'vip' ? 0.10 : 0);
+            const unitText = unitPrice === 0 ? 'GRATUIT' : `${unitPrice.toFixed(2).replace('.', ',')} €`;
+            const totalPrice = unitPrice * ticketQuantity;
+            const totalText = totalPrice === 0 ? 'GRATUIT' : `${totalPrice.toFixed(2).replace('.', ',')} €`;
+
+            document.getElementById('summaryUnitPrice').innerText = unitText;
+            document.getElementById('summaryTotalPrice').innerText = totalText;
+        }
+
+        window.goToInfoStep = () => {
+            const maxAvailable = currentEvent?.seats?.[selectedZone]?.available || 0;
+            if (maxAvailable <= 0) {
+                alert('Cette zone n\'a plus de places disponibles.');
+                return;
+            }
+            generateBeneficiaryFields();
+            showStep('stepInfo');
+        };
+
+        window.goToSeatsStep = () => showStep('stepSeats');
+
+        function generateBeneficiaryFields() {
+            const container = document.getElementById('beneficiariesContainer');
+            container.innerHTML = '';
+            for (let i = 1; i <= ticketQuantity; i++) {
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-3';
+                div.innerHTML = `
+                    <span class="text-xs font-mono text-gray-500 w-6">${i}.</span>
+                    <input type="text" required placeholder="Nom et Prénom du participant ${i}" class="beneficiary-input w-full bg-brand-black border border-white/10 focus:border-brand-purple px-4 py-2.5 rounded-xl text-xs text-white focus:outline-none transition-colors">
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        window.confirmBooking = async (e) => {
+            e.preventDefault();
+            if (!auth.currentUser || !currentEvent) return;
+
+            const email = document.getElementById('buyerEmail').value.trim();
+            const inputs = document.querySelectorAll('.beneficiary-input');
+            const names = [];
+
+            let isValid = !!email;
+            inputs.forEach(input => {
+                if (!input.value.trim()) isValid = false;
+                names.push(input.value.trim());
+            });
+
+            if (!isValid) {
+                document.getElementById('bookingFormError').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('bookingFormError').classList.add('hidden');
+            const btn = document.getElementById('submitBookingBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Transmission...';
+
+            const reservationData = {
+                eventId: currentEvent.id,
+                eventName: currentEvent.name,
+                eventDate: currentEvent.date,
+                buyerEmail: email,
+                zone: selectedZone,
+                quantity: ticketQuantity,
+                names: names,
+                status: 'pending',
+                createdAt: serverTimestamp()
+            };
+
+            try {
+                const reservationsRef = collection(db, 'artifacts', appId, 'public', 'data', 'reservations');
+                await addDoc(reservationsRef, reservationData);
+                showStep('stepConfirmation');
+            } catch (err) {
+                console.error("Booking error:", err);
+                alert("Erreur lors de la réservation. Veuillez réessayer.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-check-circle"></i> Envoyer ma demande de réservation';
+            }
+        };
+
+        // ========== GESTION DU FORMULAIRE DE CONTACT ==========
+        window.handleContactSubmit = async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('contactName').value.trim();
+            const email = document.getElementById('contactEmail').value.trim();
+            const subject = document.getElementById('contactSubject').value.trim();
+            const message = document.getElementById('contactMessage').value.trim();
+
+            const successMsg = document.getElementById('contactSuccessMsg');
+            const errorMsg = document.getElementById('contactErrorMsg');
+            successMsg.classList.add('hidden');
+            errorMsg.classList.add('hidden');
+
+            if (!name || !email || !subject || !message) {
+                errorMsg.classList.remove('hidden');
+                errorMsg.innerText = '❌ Tous les champs sont obligatoires.';
+                return;
+            }
+
+            try {
+                const messagesRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+                await addDoc(messagesRef, {
+                    name,
+                    email,
+                    subject,
+                    message,
+                    read: false,
+                    createdAt: serverTimestamp()
+                });
+                successMsg.classList.remove('hidden');
+                e.target.reset();
+                setTimeout(() => successMsg.classList.add('hidden'), 5000);
+            } catch (err) {
+                console.error("Erreur envoi message:", err);
+                errorMsg.classList.remove('hidden');
+                errorMsg.innerText = '❌ Erreur lors de l\'envoi. Veuillez réessayer.';
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', initPublicFirebase);
+    </script>
+</body>
+</html>
